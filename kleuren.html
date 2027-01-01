@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Vrij kleuren</title>
+<meta name="claude:search" content="Een kleurboek voor peuters op een tablet: kies een leeg blad of een kleurplaat (zoals dieren, een kasteel, een raket en een ijsje) en kleur met je vinger. Met kwasten, een verfemmer, gum, regenboogkleur en een terugknop. Toddler coloring book, finger painting app.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#c9b8f4;color-scheme:light}
+body{font:700 18px/1.1 "Baloo 2",ui-rounded,"Trebuchet MS",sans-serif;color:#2f2650;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #2f2650;outline-offset:3px}
+#blad{position:absolute;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 9px 0 #9c86d6;touch-action:none}
+#blad canvas{position:absolute;inset:0;width:100%;height:100%}#lijn{pointer-events:none}
+.vak{position:absolute;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:8px}
+.vak button{width:var(--k);height:var(--k);transition:transform .15s}
+#kleuren button{border-radius:50%;border:4px solid #fff;box-shadow:0 4px 0 rgba(60,40,120,.35)}
+#kleuren button[aria-pressed=true]{transform:scale(1.14);border-color:#2f2650}
+#tools button{border-radius:28%;background:#fff;box-shadow:0 4px 0 #9c86d6}
+#tools button[aria-pressed=true]{background:#ffcf3d;transform:scale(1.07)}
+#tools button:active{transform:translateY(3px)}
+#tools svg{display:block;width:74%;margin:auto;overflow:visible}
+#kies{position:fixed;inset:0;z-index:10;background:#c9b8f4;display:flex;flex-direction:column;gap:14px;padding:max(2.4vh,12px) max(3vw,16px) max(3vh,20px)}
+#kies[hidden]{display:none}
+h1{margin:0;text-align:center;font-size:clamp(30px,6vw,52px);line-height:1.05}
+#blader{flex:1;min-height:0;display:grid;gap:10px;grid:"p g n" minmax(0,1fr) ". d ." auto/76px minmax(0,1fr) 76px;align-items:center}
+@media(orientation:portrait){#blader{grid:"g g g" minmax(0,1fr) "p d n" auto/76px minmax(0,1fr) 76px}}
+#vorige{grid-area:p}#volgende{grid-area:n}
+#vorige,#volgende{width:76px;height:76px;border-radius:50%;background:#ffcf3d;box-shadow:0 6px 0 #cf9310}
+#vorige:active,#volgende:active{transform:translateY(4px);box-shadow:0 2px 0 #cf9310}
+#vorige svg,#volgende svg{display:block;width:40px;margin:auto}
+#stippen{grid-area:d;display:flex;justify-content:center;gap:12px}#stippen i{width:16px;height:16px;border-radius:50%;background:#fff;opacity:.6}#stippen i.nu{background:#2f2650;opacity:1}
+#platen button[hidden]{display:none}
+#platen{grid-area:g;align-self:stretch;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:16px}
+#platen button{width:var(--p);height:var(--p);background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 8px 0 #9c86d6}
+#platen button:active{transform:translateY(5px);box-shadow:0 3px 0 #9c86d6}
+#platen canvas{display:block;width:100%;height:100%;pointer-events:none}
+</style></head><body>
+<div id="blad"><canvas id="verf" width="1000" height="1000" role="img" aria-label="Tekenblad"></canvas><canvas id="lijn" width="1000" height="1000"></canvas></div>
+<div class="vak" id="kleuren"></div><div class="vak" id="tools"></div>
+<div id="kies"><h1>Wat ga je kleuren?</h1><div id="blader"><button id="vorige" aria-label="Vorige kleurplaten"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M19 5L9 15L19 25" fill="none" stroke="#2f2650" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="platen"></div><button id="volgende" aria-label="Volgende kleurplaten"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M11 5L21 15L11 25" fill="none" stroke="#2f2650" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="stippen"></div></div></div>
+<script>
+{
+const $=i=>document.getElementById(i),{min,max,random,hypot,ceil,floor,abs}=Math;
+const E=(x,y,a,b=a)=>`M${x-a} ${y}A${a} ${b} 0 1 1 ${x+a} ${y}A${a} ${b} 0 1 1 ${x-a} ${y}Z`;
+// Kleurplaten op een vel van 1000x1000. Elke vorm dekt de lijnen eronder af; '-' = alleen een lijn, '*' = zwart gevuld.
+const PLATEN=[
+{id:'leeg',naam:'Leeg blad',v:[]},
+{id:'vis',naam:'Vis',v:['M690 500L930 290Q880 500 930 710Z','M330 400Q470 130 660 440Z','M390 600Q480 850 620 580Z','M90 500Q330 210 740 500Q330 790 90 500Z','M330 350Q410 500 330 650Q150 590 90 500Q150 410 330 350Z',E(235,460,42),'*'+E(228,464,18),'-M170 560Q205 590 245 572',E(480,420,42),E(480,570,42),E(590,495,42),E(130,230,38),E(215,120,55),E(820,140,45),'-M0 900Q125 850 250 900T500 900T750 900T1000 900']},
+{id:'vlinder',naam:'Vlinder',v:['M490 430Q350 90 130 170Q-10 300 130 470Q280 570 490 510Z','M510 430Q650 90 870 170Q1010 300 870 470Q720 570 510 510Z','M490 510Q250 530 190 700Q210 890 360 860Q480 780 495 580Z','M510 510Q750 530 810 700Q790 890 640 860Q520 780 505 580Z',E(235,310,80),E(765,310,80),E(320,720,60),E(680,720,60),'-M480 290Q450 170 380 130','-M520 290Q550 170 620 130',E(375,125,20),E(625,125,20),E(500,590,46,220),E(500,340,76),'*'+E(474,326,10),'*'+E(526,326,10),'-M470 362Q500 390 530 362']},
+{id:'poes',naam:'Poes',v:['M690 800Q930 830 900 600Q890 520 830 560Q850 700 680 690Z','M290 900Q250 560 500 540Q750 560 710 900Z',E(500,760,110,130),'M240 330L230 90L420 200Z','M760 330L770 90L580 200Z',E(500,370,290,240),E(390,340,46,56),E(610,340,46,56),'*'+E(392,350,20,28),'*'+E(608,350,20,28),'M462 420H538L500 465Z','-M500 465Q490 525 430 505M500 465Q510 525 570 505','-M330 440L150 410M330 480L150 500M670 440L850 410M670 480L850 500',E(390,900,80,46),E(610,900,80,46)]},
+{id:'bloem',naam:'Bloem',v:['M478 560H522V960H478Z','M480 850Q250 860 200 680Q420 660 480 850Z','M520 800Q750 810 800 630Q580 610 520 800Z',...[0,1,2,3,4,5].map(i=>{const a=i*Math.PI/3;return E(500+210*Math.sin(a)|0,370-210*Math.cos(a)|0,125)}),E(500,370,125),'*'+E(460,350,13),'*'+E(540,350,13),'-M450 400Q500 455 550 400',E(140,150,60)]},
+{id:'huis',naam:'Huis',v:['-M0 860H1000',E(850,160,90),'M640 150H730V340H640Z','M200 440H800V860H200Z','M130 450L500 140L870 450Z',E(500,330,60),'M430 590Q500 520 570 590V860H430Z',E(545,730,13),'M260 530H380V670H260Z','-M320 530V670M260 600H380','M620 530H740V670H620Z','-M680 530V670M620 600H740','M70 680H110V860H70Z',E(90,600,85,110)]},
+{id:'auto',naam:'Auto',v:['-M0 810H1000',E(170,170,90,50),E(820,130,110,55),'M250 470Q320 270 420 270H620Q700 270 790 470Z','M330 460Q370 340 430 340H500V460Z','M540 340H610Q660 340 705 460H540Z','M110 730Q70 480 250 470H790Q930 490 920 730Z','-M520 470V725','-M560 540H620',E(860,570,36),'M90 660H200V730H90Z',E(290,730,105),E(290,730,46),E(730,730,105),E(730,730,46)]},
+{id:'dino',naam:'Dino',v:['M300 430L330 300L410 400L470 270L550 390L640 300L680 440L770 400L770 540Z','M330 760V910H440V740ZM600 740V910H710V740Z','M250 560Q230 400 180 380Q60 380 60 270Q80 130 230 140Q370 150 370 310Q380 400 480 400Q690 390 760 560Q830 690 960 640Q900 830 720 800H380Q260 760 250 560Z','M330 620Q500 760 680 650Q650 800 500 800Q340 790 330 620Z',E(215,235,34),'*'+E(208,240,14),'-M75 300Q130 340 190 315',E(500,500,40),E(620,530,34),E(405,530,28)]},
+{id:'konijn',naam:'Konijn',v:['M290 900Q240 600 500 590Q760 600 710 900Z',E(500,790,120,110),'M400 330Q270 60 350 40Q450 40 470 310Z','M600 330Q730 60 650 40Q550 40 530 310Z','M405 270Q330 100 360 90Q410 90 435 265Z','M595 270Q670 100 640 90Q590 90 565 265Z',E(500,430,240,200),E(400,400,42,52),E(600,400,42,52),'*'+E(404,410,20,27),'*'+E(596,410,20,27),'M465 535H535V585H465Z','-M500 535V585',E(440,500,65,45),E(560,500,65,45),E(500,465,32,24),E(380,900,90,48),E(620,900,90,48),'M780 800L960 620L1000 680L830 850Q770 860 780 800Z','M960 630Q930 540 990 560V660Z']},
+{id:'beer',naam:'Beer',v:['M250 920Q200 580 500 570Q800 580 750 920Z',E(500,770,150,140),E(270,190,95),E(730,190,95),E(270,190,48),E(730,190,48),E(500,360,290,250),E(500,450,130,105),E(390,310,36,44),E(610,310,36,44),'*'+E(394,318,18,24),'*'+E(606,318,18,24),E(500,400,48,34),'-M500 434V470M440 480Q500 540 560 480',E(240,700,75,110),E(760,700,75,110),E(350,910,105,62),E(650,910,105,62),'M500 620L390 570V670ZM500 620L610 570V670Z',E(500,620,32)]},
+{id:'olifant',naam:'Olifant',v:['-M870 520Q960 560 930 680',E(590,540,310,240),'M350 660H480V900H350ZM700 660H830V900H700Z','M380 480Q190 430 170 620Q160 800 70 800Q40 800 40 840Q60 890 130 880Q260 860 270 690Q280 640 380 640Z',E(330,400,200,190),'M360 260Q580 150 620 340Q640 540 480 580Q360 560 360 260Z','M410 320Q530 260 550 360Q550 470 470 500Q410 450 410 320Z',E(250,360,32,40),'*'+E(246,368,16,22),'-M200 480Q250 520 290 480','-M350 860H480M700 860H830',E(800,110,60)]},
+{id:'eend',naam:'Eend',v:[E(840,150,80),'M880 470Q990 400 950 560Q900 820 560 820Q200 820 220 600Q240 500 400 520Q600 560 880 470Z',E(340,350,180),'M190 330Q60 330 40 400Q80 460 200 430Z','-M50 398Q130 400 195 380',E(300,310,34,42),'*'+E(294,318,17,23),'M480 600Q700 540 810 590Q780 750 620 740Q500 720 480 600Z','-M560 640Q640 660 740 620M580 690Q650 700 720 670','-M0 800Q80 750 160 800T320 800T480 800T640 800T800 800T960 800T1120 800','-M0 900Q80 850 160 900T320 900T480 900T640 900T800 900T960 900T1120 900']},
+{id:'schildpad',naam:'Schildpad',v:['-M0 850H1000','M100 640L30 690L130 700Z',E(850,500,120,105),E(880,470,26,32),'*'+E(886,476,12,17),'-M860 550Q910 580 940 535','M200 660H350V820Q270 860 200 820ZM610 660H760V820Q690 860 610 820Z','M90 680Q100 250 440 240Q780 250 790 680Z','M440 330L540 400V500L440 560L340 500V400Z','-M440 330V242M540 400L640 300M540 500L770 570M340 400L240 300M340 500L112 570M440 560V680','M70 650H810Q820 730 760 730H120Q60 730 70 650Z',E(160,130,60)]},
+{id:'octopus',naam:'Octopus',v:['M330 560Q260 700 130 690Q40 680 50 760Q70 830 180 800Q350 760 420 600ZM670 560Q740 700 870 690Q960 680 950 760Q930 830 820 800Q650 760 580 600Z','M390 590Q390 760 280 830Q210 880 260 930Q330 960 400 880Q480 780 480 600ZM610 590Q610 760 720 830Q790 880 740 930Q670 960 600 880Q520 780 520 600Z',E(500,360,280,290),E(400,350,62,74),E(600,350,62,74),'*'+E(410,364,30,38),'*'+E(590,364,30,38),'-M420 480Q500 560 580 480',E(400,160,38,26),E(520,130,30,22),E(320,490,38,26),E(680,490,38,26),E(110,180,50),E(180,320,30),E(890,230,55),E(850,90,30)]},
+{id:'boot',naam:'Boot',v:[E(140,140,80),'M470 120V660H510V120Z','M530 150Q820 330 850 590H530Z','M450 230Q260 400 220 590H450Z','M490 50L650 90L510 130H470V50Z','M110 660H900Q860 850 740 860H270Q150 850 110 660Z',E(340,755,40),E(500,755,40),E(660,755,40),'M0 850Q80 790 160 850T320 850T480 850T640 850T800 850T960 850T1120 850V1000H0Z','-M0 930Q80 880 160 930T320 930T480 930T640 930T800 930T960 930T1120 930']},
+{id:'raket',naam:'Raket',v:['M330 560Q190 640 190 820L350 750ZM670 560Q810 640 810 820L650 750Z','M410 770Q360 900 430 890Q450 980 500 970Q550 980 570 890Q640 900 590 770Z','M460 770Q440 860 500 890Q560 860 540 770Z','M500 50Q720 260 660 770H340Q280 260 500 50Z','M500 50Q600 145 642 270H358Q400 145 500 50Z',E(500,400,90),E(500,400,58),'M335 620H670V690H337Z',...[[140,180],[860,160],[120,480],[880,460]].map(([x,y])=>'M'+Array.from({length:10},(_,i)=>{const r=i%2?28:66,a=-Math.PI/2+i*Math.PI/5;return(x+r*Math.cos(a)|0)+' '+(y+r*Math.sin(a)|0)}).join('L')+'Z')]},
+{id:'ijsje',naam:'IJsje',v:['M290 560L500 970L710 560Z','-M370 560L580 812M490 560L645 690M630 560L420 812M510 560L355 690',E(360,440,155),E(640,440,155),E(500,270,165),'M210 500Q240 610 300 550Q360 640 420 560Q500 650 580 560Q640 640 700 550Q760 610 790 500Q500 560 210 500Z',E(500,90,58),'-M505 35Q530 0 590 15','-M420 220L450 250M540 200L570 180M500 300L530 320M310 400L340 380M650 420L680 400M400 340L420 310M600 330L580 300']},
+{id:'taart',naam:'Taart',v:['M60 880H940V930H60Z','M130 620H870V880H130Z','M130 620H870V700Q820 780 760 700Q700 780 630 700Q570 780 500 700Q430 780 370 700Q300 780 240 700Q180 780 130 700Z','M260 390H740V620H260Z','M260 390H740V460Q690 530 620 460Q560 530 500 460Q440 530 380 460Q310 530 260 460Z',...[350,500,650].flatMap(x=>[`M${x-24} 220H${x+24}V390H${x-24}Z`,`M${x} 90Q${x+55} 170 ${x} 205Q${x-55} 170 ${x} 90Z`]),E(230,820,32),E(365,820,32),E(500,820,32),E(635,820,32),E(770,820,32)]},
+{id:'kasteel',naam:'Kasteel',v:['-M0 900H1000',E(705,80,52),'M230 480H770V900H230Z','M230 480V400H300V440H365V400H435V440H565V400H635V440H700V400H770V480Z','M100 350H290V900H100ZM710 350H900V900H710Z','M70 350L195 130L320 350ZM680 350L805 130L930 350Z','M400 200H600V440H400Z','M370 200L500 30L630 200Z','M390 900V690Q500 530 610 690V900Z','-M500 612V900',E(470,780,13),E(530,780,13),'M155 560V470Q195 410 235 470V560ZM765 560V470Q805 410 845 470V560Z','M460 370V300Q500 240 540 300V370Z']},
+{id:'regenboog',naam:'Regenboog',v:[E(500,130,85),...[440,370,300,230,160].map(r=>`M${500-r} 720A${r} ${r} 0 0 1 ${500+r} 720Z`),...[170,830].map(x=>`M${x-120} 820Q${x-190} 720 ${x-90} 690Q${x-70} 590 ${x+20} 630Q${x+110} 610 ${x+110} 700Q${x+180} 740 ${x+110} 820Z`),E(500,640,62),'*'+E(478,628,9),'*'+E(522,628,9),'-M475 660Q500 682 525 660','-M0 900Q250 820 500 900T1000 900']}];
+// ---------- onderdelen voor details
+const ster=(x,y,r)=>'M'+Array.from({length:10},(_,i)=>{const q=i%2?r*.45:r,a=-Math.PI/2+i*Math.PI/5;return(x+q*Math.cos(a)).toFixed(0)+' '+(y+q*Math.sin(a)).toFixed(0)}).join('L')+'Z';
+const hart=(x,y,s)=>`M${x} ${y+.9*s}C${x-1.5*s} ${y-.1*s} ${x-.98*s} ${y-.95*s} ${x-.5*s} ${y-.9*s}C${x-.2*s} ${y-.88*s} ${x} ${y-.62*s} ${x} ${y-.5*s}C${x} ${y-.62*s} ${x+.2*s} ${y-.88*s} ${x+.5*s} ${y-.9*s}C${x+.98*s} ${y-.95*s} ${x+1.5*s} ${y-.1*s} ${x} ${y+.9*s}Z`;
+const wolk=(x,y,s)=>`M${x-80*s} ${y+35*s}Q${x-145*s} ${y-5*s} ${x-70*s} ${y-25*s}Q${x-40*s} ${y-85*s} ${x+10*s} ${y-42*s}Q${x+70*s} ${y-70*s} ${x+75*s} ${y-15*s}Q${x+140*s} ${y+5*s} ${x+80*s} ${y+35*s}Z`;
+const stralen=(x,y,r)=>'-'+Array.from({length:8},(_,i)=>{const a=i*Math.PI/4+.39,c=Math.cos(a),q=Math.sin(a);return`M${x+c*(r+18)|0} ${y+q*(r+18)|0}L${x+c*(r+46)|0} ${y+q*(r+46)|0}`}).join('');
+const bloem=(x,y,r,h)=>[`-M${x} ${y}V${y+h}`,`M${x} ${y+h*.85}Q${x+r*1.3} ${y+h*.8} ${x+r*1.7} ${y+h*.5}Q${x+r*.3} ${y+h*.45} ${x} ${y+h*.85}Z`,...[0,1,2,3,4].map(i=>E(x+r*Math.sin(i*1.257)|0,y-r*Math.cos(i*1.257)|0,r*.62|0)),E(x,y,r*.5|0)];
+const wier=(x,y,h,k=1)=>`M${x} ${y}Q${x-50*k} ${y-h*.35} ${x+5*k} ${y-h*.6}Q${x+40*k} ${y-h*.8} ${x+10*k} ${y-h}Q${x+95*k} ${y-h*.75} ${x+55*k} ${y-h*.45}Q${x+25*k} ${y-h*.2} ${x+60*k} ${y}Z`;
+const gras=(...p)=>'-'+p.map(([x,y])=>`M${x-26} ${y}L${x-34} ${y-38}M${x} ${y}V${y-50}M${x+26} ${y}L${x+34} ${y-38}`).join('');
+const gezicht=(x,y,k)=>['*'+E(x-k,y,k*.3),'*'+E(x+k,y,k*.3),`-M${x-k*.7} ${y+k*.8}Q${x} ${y+k*1.7} ${x+k*.7} ${y+k*.8}`];
+
+// ---------- eigen figuren
+PLATEN.push(
+{id:'kabouter',naam:'Kabouter',v:[E(850,130,62),stralen(850,130,62),wolk(160,140,.9),'-M0 900Q500 870 1000 900','M755 650H885Q905 790 900 890H740Q735 790 755 650Z','M640 660Q650 430 820 430Q985 430 1000 660Z',E(745,545,36),E(880,510,42),E(945,605,24),E(820,615,26),'M785 888V800Q820 745 855 800V888Z',E(842,830,7),...bloem(70,770,30,125),
+ E(295,885,95,45),E(485,885,95,45),'M235 870Q215 600 390 580Q565 600 545 870Z','M265 640Q130 680 120 790Q160 840 200 790Q215 735 285 720Z','M515 640Q650 680 660 790Q620 840 580 790Q565 735 495 720Z',E(158,810,38),E(622,810,38),'M232 745H548V797H232Z','M350 732H430V810H350Z','M370 752H410V790H370Z',E(238,455,30,40),E(542,455,30,40),E(390,440,150,125),'M240 500Q215 710 390 740Q565 710 540 500Q480 595 390 550Q300 595 240 500Z','M215 400Q280 130 430 55Q485 45 475 105Q550 210 565 400Z','M210 372H570V428H210Z',ster(415,235,48),E(335,475,24,30),E(445,475,24,30),'*'+E(338,481,12,16),'*'+E(442,481,12,16),E(390,520,36,30),'-M345 585Q390 625 435 585','-M300 625Q315 665 340 690M390 650V705M480 625Q465 665 440 690',E(390,850,14),gras([700,930],[60,960],[900,960])]},
+{id:'piraat',naam:'Piraat',v:[wolk(130,150,.85),wolk(890,120,.7),'-M0 640Q60 600 120 640T240 640T360 640T480 640T600 640T720 640T840 640T960 640T1080 640','-M0 930H1000','M270 930Q255 650 500 630Q745 650 730 930Z','M415 640H585L600 930H400Z','-M410 710H590M407 780H593M402 880H598','M268 805H732V858H268Z','M450 792H550V872H450Z','M470 812H530V852H470Z',E(330,720,12),E(672,720,12),
+ E(300,440,32,42),E(700,440,32,42),E(500,430,195,200),'M314 500Q300 668 500 672Q700 668 686 500Q630 600 500 560Q370 600 314 500Z','M318 350Q500 250 682 350L690 400Q500 300 310 400Z','M190 335Q250 75 500 70Q750 75 810 335Q500 215 190 335Z','-M235 300Q500 175 765 300',ster(500,150,52),E(420,430,32,38),'*'+E(425,436,16,21),'M535 395H635Q640 480 585 482Q530 480 535 395Z','-M540 395L330 345M630 395L680 375',E(500,480,38,30),'-M425 595Q500 655 575 595',E(292,505,22),
+ 'M800 690L760 840L800 810L840 845L850 690Z',E(810,610,72,100),E(805,485,62),'M752 470Q690 480 705 540Q740 535 762 510Z','M810 560Q900 560 890 690Q820 700 800 620Z','-M835 600Q860 620 865 660',E(800,470,18),'*'+E(798,472,9),'-M800 425Q790 385 820 375M820 428Q830 395 855 395','-M780 708V735M830 708V735',
+ 'M40 790H230V930H40Z','M40 790Q40 690 135 690Q230 690 230 790Z','M115 770H155V830H115Z','-M75 700V930M195 700V930',E(260,912,24),E(300,950,24),E(222,962,24)]},
+{id:'clown',naam:'Clown',v:['-M0 940H1000','M25 940V900Q130 840 235 900V940Z',E(130,800,95),'M130 705Q60 800 130 895Q200 800 130 705Z',ster(130,800,32),'-M790 560L850 340M790 560L940 420M790 560L740 300',E(850,240,80,98),E(935,390,58,72),E(735,210,66,82),'M838 352L850 335L862 352Z','-M820 190Q800 215 805 245M710 170Q695 190 698 215',
+ 'M285 935Q270 665 500 645Q730 665 715 935Z','M690 700Q780 690 800 590Q770 560 745 590Q720 640 660 660Z',E(783,570,38),'M310 700Q220 720 200 830Q230 860 262 840Q275 790 325 775Z',E(222,850,36),
+ ...[[285,300],[250,400],[285,500],[715,300],[750,400],[715,500]].map(([x,y])=>E(x,y,78)),E(500,400,210,215),E(410,345,58,80),E(590,345,58,80),E(412,365,24,32),E(588,365,24,32),'*'+E(414,370,13,18),'*'+E(586,370,13,18),'-M365 240Q410 215 450 240M550 240Q590 215 635 240','M340 470Q500 420 660 470Q650 590 500 595Q350 590 340 470Z','M395 490Q500 540 605 490Q590 570 500 572Q410 570 395 490Z',E(500,435,48),E(335,430,30),E(665,430,30),
+ 'M365 220L520 20L640 220Q500 170 365 220Z',E(520,35,32),E(480,160,20),E(560,170,20),E(520,105,17),'M500 660L350 590V740ZM500 660L650 590V740Z',E(500,660,36),E(395,665,15),E(605,665,15),E(500,760,24),E(500,850,24),'-M385 790L350 830M350 790L385 830M620 790L655 830M655 790L620 830']},
+{id:'bij',naam:'Bij',v:[E(110,110,62),stralen(110,110,62),wolk(430,90,.8),'-M860 0V90',E(860,130,70,42),E(860,195,100,45),E(860,265,110,48),E(860,335,85,42),'*'+E(860,265,24,28),'M180 440L70 470L175 530Z',
+ 'M330 350Q160 250 210 140Q320 90 400 340Z','M390 340Q330 130 450 120Q560 160 460 350Z','-M330 300Q280 250 260 200M420 290Q410 230 430 180',E(395,490,240,165),'M290 343Q230 480 290 633L350 650Q290 490 350 330ZM430 326Q385 490 430 654L495 640Q450 490 495 340Z','-M690 310Q690 240 740 215M600 300Q570 230 600 190',E(750,205,22),E(602,178,22),E(645,430,145),E(595,400,34,42),E(700,400,34,42),'*'+E(601,408,17,23),'*'+E(694,408,17,23),E(555,470,24,16),E(742,470,24,16),'-M600 480Q648 535 698 480',E(648,445,16,12),'-M330 645V690L305 705M420 655V700L395 715M510 635V680L490 695',hart(850,480,38),hart(925,420,24),
+ '-M0 950Q500 910 1000 950',...bloem(120,750,52,190),...bloem(320,820,38,110),...bloem(880,720,58,210),'M570 780Q530 850 560 925H740Q770 850 730 780Z','M555 735H745V785H555Z',hart(650,850,34),'M580 735Q650 690 720 735Z',gras([470,945],[220,960],[970,965])]});
+
+const KLEUREN=[['rood','#ee3b3b'],['oranje','#ff8f2b'],['geel','#ffd92e'],['groen','#3fb24d'],['lichtblauw','#5cc8f5'],['blauw','#2f6fe0'],['paars','#8e4fd6'],['roze','#ff86b8'],['bruin','#8b5a33'],['huidskleur','#f6c9a0'],['zwart','#2b2733'],['regenboog',null]];
+const kwast=w=>`<path d="M25 4L13 18" stroke="#c98a4a" stroke-width="4" stroke-linecap="round"/><path class="kl" d="M14 15Q${8-w} ${15-w/2} ${7-w} ${26+w/2}Q${15+w} 28 18 19Z" fill="currentColor"/>`;
+const TOOLS=[['dun','Dunne kwast',kwast(0)],['dik','Dikke kwast',kwast(5)],['emmer','Verfemmer','<path d="M5 12L17 4L27 18L14 27Z" fill="#b9c3d6" stroke="#2f2650" stroke-width="2" stroke-linejoin="round"/><path class="kl" d="M5 12L21 9L27 18L14 27Z" fill="currentColor"/><path class="kl" d="M4 15Q-2 24 3 26Q8 25 4 15Z" fill="currentColor"/>'],['gum','Gum','<g transform="rotate(-35 15 15)"><rect x="2" y="9" width="26" height="13" rx="3" fill="#ff9dbb"/><path d="M13 9H25Q28 9 28 12V19Q28 22 25 22H13Z" fill="#5b8def"/></g>'],
+['terug','Stap terug','<path d="M5 12H19Q27 12 27 19T19 26H11M12 4L4 12L12 20" fill="none" stroke="#2f2650" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'],['wis','Alles wissen','<path d="M6 10H24L22 28H8Z" fill="#b9c3d6" stroke="#2f2650" stroke-width="2.400" stroke-linejoin="round"/><path d="M3 8H27M12 7V3H18V7M12 14V23M18 14V23" fill="none" stroke="#2f2650" stroke-width="2.600" stroke-linecap="round"/>'],['platen','Andere plaat','<rect x="2" y="7" width="19" height="21" rx="3" fill="#5cc8f5" stroke="#2f2650" stroke-width="2"/><rect x="9" y="3" width="19" height="21" rx="3" fill="#fff" stroke="#2f2650" stroke-width="2"/><path d="M11 21L17 13L21 18L23 16L26 21Z" fill="#3fb24d"/><circle cx="23" cy="9" r="2.500" fill="#ffcf3d"/>']];
+
+const verf=$('verf'),g=verf.getContext('2d'),lc=$('lijn'),lg=lc.getContext('2d',{willReadFrequently:true});
+const vel=()=>{const c=document.createElement('canvas');c.width=c.height=1000;return c};
+const klad=vel().getContext('2d');
+let plaat=PLATEN[0],kleur=KLEUREN[0],tool='dik',tint=0,terug=[],bewaard={},muur=null,timer=0;
+function lijnen(c,p){c.clearRect(0,0,1000,1000);c.lineWidth=11;c.lineCap=c.lineJoin='round';c.strokeStyle=c.fillStyle='#2f2650';
+ for(const s of p.v){const t=s[0],q=new Path2D(t=='-'||t=='*'?s.slice(1):s);if(t=='*'){c.fill(q);continue}if(t!='-'){c.globalCompositeOperation='destination-out';c.fill(q);c.globalCompositeOperation='source-over'}c.stroke(q)}}
+
+// ---------- geluid
+const geluid=location.hash!=='#stil';let ac,stem;
+function audio(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!ac)ac=new A();if(ac.state!=='running')ac.resume().catch(()=>{})}
+function tone(f,wait=0,len=.35,v=.08){if(!geluid||!ac)return;const s=ac.currentTime+wait,o=ac.createOscillator(),a=ac.createGain();o.type='triangle';o.frequency.value=f;a.gain.setValueAtTime(.0001,s);a.gain.exponentialRampToValueAtTime(v,s+.012);a.gain.exponentialRampToValueAtTime(.0001,s+len);o.connect(a);a.connect(ac.destination);o.start(s);o.stop(s+len+.05)}
+function zeg(t){const Y=window.speechSynthesis;if(!geluid||!Y)return;try{const all=Y.getVoices(),v=all.filter(v=>/^nl/i.test(v.lang));if(all.length&&!v.length)return;Y.cancel();stem=new SpeechSynthesisUtterance(t);stem.lang='nl-NL';if(v.length)stem.voice=v.find(x=>/NL$/i.test(x.lang))||v[0];stem.rate=.85;Y.speak(stem)}catch(e){}}
+try{speechSynthesis.getVoices()}catch(e){}
+
+// ---------- bewaren: blijft op deze tablet staan als de browser dat toelaat
+function bewaar(){clearTimeout(timer);const c=bewaard[plaat.id]=bewaard[plaat.id]||vel(),x=c.getContext('2d');x.clearRect(0,0,1000,1000);x.drawImage(verf,0,0);
+ const id=plaat.id;try{localStorage.setItem('kleurplaat-'+id,verf.toDataURL())}catch(e){}}
+const straks=()=>{clearTimeout(timer);timer=setTimeout(bewaar,350)};
+for(const p of PLATEN){try{const d=localStorage.getItem('kleurplaat-'+p.id);if(d){const im=new Image();im.onload=()=>{if(bewaard[p.id])return;const c=bewaard[p.id]=vel();c.getContext('2d').drawImage(im,0,0);duim(p)};im.src=d}}catch(e){}}
+function onthoud(){const c=terug.length>=6?terug.shift():vel(),x=c.getContext('2d');x.clearRect(0,0,1000,1000);x.drawImage(verf,0,0);terug.push(c)}
+
+function open(p){plaat=p;terug=[];muur=null;lijnen(lg,p);g.clearRect(0,0,1000,1000);if(bewaard[p.id])g.drawImage(bewaard[p.id],0,0);$('kies').hidden=true;indeling()}
+function duim(p){const c=$('pl-'+p.id).firstChild,x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,300,300);x.scale(.3,.3);if(bewaard[p.id])x.drawImage(bewaard[p.id],0,0);lijnen(klad,p);x.drawImage(klad.canvas,0,0)}
+function kiezen(){bewaar();duim(plaat);$('kies').hidden=false;indeling()}
+
+// ---------- kleuren
+const verfkleur=()=>kleur[1]||`hsl(${tint=(tint+5)%360},90%,58%)`;
+const dikte=()=>({dun:22,dik:58,gum:80})[tool]||40;
+function punt(e){const r=verf.getBoundingClientRect();return[(e.clientX-r.left)/r.width*1000,(e.clientY-r.top)/r.height*1000]}
+function veeg(s,x,y){const mx=(s.x+x)/2,my=(s.y+y)/2;g.globalCompositeOperation=tool=='gum'?'destination-out':'source-over';g.lineCap=g.lineJoin='round';g.lineWidth=dikte();g.strokeStyle=tool=='gum'?'#000':verfkleur();
+ g.beginPath();g.moveTo(s.mx,s.my);g.quadraticCurveTo(s.x,s.y,mx,my);g.stroke();g.globalCompositeOperation='source-over';Object.assign(s,{x,y,mx,my})}
+function vul(px,py){const N=1000;if(!muur){const d=lg.getImageData(0,0,N,N).data;muur=new Uint8Array(N*N);for(let i=0;i<N*N;i++)muur[i]=d[i*4+3]>120?1:0}
+ let sx=px|0,sy=py|0;if(sx<0||sy<0||sx>=N||sy>=N)return;
+ if(muur[sy*N+sx]){let ok=false;for(let r=4;r<40&&!ok;r+=4)for(let a=0;a<6.28&&!ok;a+=.5){const X=px+r*Math.cos(a)|0,Y=py+r*Math.sin(a)|0;if(X>=0&&Y>=0&&X<N&&Y<N&&!muur[Y*N+X]){sx=X;sy=Y;ok=true}}if(!ok)return}
+ const im=g.createImageData(N,N),out=new Uint32Array(im.data.buffer),zien=new Uint8Array(N*N),st=new Int32Array(N*N);let n=0;st[n++]=sy*N+sx;zien[sy*N+sx]=1;
+ const t=vel(),x=t.getContext('2d');
+ while(n){const i=st[--n],X=i%N;out[i]=0xff000000;if(X>0&&!zien[i-1]&&!muur[i-1]){zien[i-1]=1;st[n++]=i-1}if(X<N-1&&!zien[i+1]&&!muur[i+1]){zien[i+1]=1;st[n++]=i+1}if(i>=N&&!zien[i-N]&&!muur[i-N]){zien[i-N]=1;st[n++]=i-N}if(i<N*N-N&&!zien[i+N]&&!muur[i+N]){zien[i+N]=1;st[n++]=i+N}}
+ x.putImageData(im,0,0);x.globalCompositeOperation='source-in';
+ if(kleur[1])x.fillStyle=kleur[1];else{const q=x.createLinearGradient(0,0,1000,1000);for(let i=0;i<=12;i++)q.addColorStop(i/12,`hsl(${i*60%360},90%,62%)`);x.fillStyle=q}x.fillRect(0,0,N,N);
+ onthoud();for(const[a,b]of[[4,0],[-4,0],[0,4],[0,-4],[3,3],[-3,3],[3,-3],[-3,-3],[0,0]])g.drawImage(t,a,b);
+ tone(523);tone(659,.08);straks()}
+const vingers=new Map();
+verf.addEventListener('pointerdown',e=>{e.preventDefault();audio();const[x,y]=punt(e);if(tool=='emmer')return vul(x,y);try{verf.setPointerCapture(e.pointerId)}catch(_){}
+ if(!vingers.size)onthoud();const s={x,y,mx:x,my:y};vingers.set(e.pointerId,s);veeg(s,x+.1,y)});
+verf.addEventListener('pointermove',e=>{const s=vingers.get(e.pointerId);if(!s)return;const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const q of ev.length?ev:[e]){const[x,y]=punt(q);if(hypot(x-s.x,y-s.y)>2)veeg(s,x,y)}});
+for(const n of['pointerup','pointercancel'])verf.addEventListener(n,e=>{const s=vingers.get(e.pointerId);if(!s)return;veeg(s,s.x,s.y);vingers.delete(e.pointerId);straks()});
+
+// ---------- knoppen
+$('kleuren').innerHTML=KLEUREN.map((k,i)=>`<button id="kl-${i}" aria-label="${k[0]}" style="background:${k[1]||'conic-gradient(#ee3b3b,#ff8f2b,#ffd92e,#3fb24d,#2f6fe0,#8e4fd6,#ee3b3b)'}"></button>`).join('');
+$('tools').innerHTML=TOOLS.map(t=>`<button id="t-${t[0]}" aria-label="${t[1]}"><svg viewBox="0 0 30 30" aria-hidden="true">${t[2]}</svg></button>`).join('');
+$('platen').innerHTML=PLATEN.map(p=>`<button id="pl-${p.id}" aria-label="${p.naam}"><canvas width="300" height="300"></canvas></button>`).join('');
+function toon(){KLEUREN.forEach((k,i)=>$('kl-'+i).setAttribute('aria-pressed',k===kleur));for(const t of['dun','dik','emmer','gum'])$('t-'+t).setAttribute('aria-pressed',t===tool);$('tools').style.color=kleur[1]||'#ff5fa2'}
+KLEUREN.forEach((k,i)=>$('kl-'+i).onclick=()=>{audio();kleur=k;if(tool=='gum')tool='dik';tone(330+i*40);zeg(k[0]);toon()});
+for(const t of['dun','dik','emmer','gum'])$('t-'+t).onclick=()=>{audio();tool=t;tone(440);toon()};
+$('t-terug').onclick=()=>{audio();const c=terug.pop();if(!c)return;g.clearRect(0,0,1000,1000);g.drawImage(c,0,0);tone(392);tone(330,.09);straks()};
+$('t-wis').onclick=()=>{audio();onthoud();g.clearRect(0,0,1000,1000);tone(330);tone(262,.1);straks()};
+$('t-platen').onclick=()=>{audio();tone(523);kiezen()};
+PLATEN.forEach(p=>{$('pl-'+p.id).onclick=()=>{audio();tone(523);tone(784,.1);zeg(p.naam);open(p)};duim(p)});
+
+function cel(n,w,h){let b=0;for(let c=1;c<=n;c++)b=max(b,min(w/c,h/ceil(n/c)));return b}
+function zet(e,x,y,w,h,n,m){Object.assign(e.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});e.style.setProperty('--k',min(m,Math.floor(cel(n,w,h)-9))+'px')}
+let eerste=0,blz=0;
+function indeling(){const W=innerWidth,H=innerHeight,ligt=W>H;let s,x,y;
+ if(ligt){s=min(H-30,W-280);x=(W-s)/2;y=(H-s)/2-3;const z=x-20;zet($('kleuren'),10,70,z,H-80,12,74);zet($('tools'),x+s+10,10,z,H-20,7,74)}
+ else{s=min(W-24,H-70-H*.27);x=(W-s)/2;y=70;const r=y+s+18,h=H-r-8;zet($('kleuren'),10,r,W-20,h*.62,12,84);zet($('tools'),10,r+h*.64,W-20,h*.36,7,84)}
+ Object.assign($('blad').style,{left:x+'px',top:y+'px',width:s+'px',height:s+'px'});
+ if(!$('kies').hidden)bladzij()}
+// ---------- bladeren door de kleurplaten: 6 per bladzijde, 4 op een laag scherm
+function bladzij(){const per=innerHeight<500?4:6,n=ceil(PLATEN.length/per),P=$('platen');blz=min(floor(eerste/per),n-1);PLATEN.forEach((p,i)=>{$('pl-'+p.id).hidden=floor(i/per)!==blz});
+ $('stippen').innerHTML=Array.from({length:n},(_,i)=>`<i${i===blz?' class="nu"':''}></i>`).join('');P.style.setProperty('--p',min(380,floor(cel(per,P.clientWidth,P.clientHeight)-17))+'px')}
+function blader(d){audio();const per=innerHeight<500?4:6,n=ceil(PLATEN.length/per);eerste=(blz+d+n)%n*per;tone(d>0?587:494);bladzij()}
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+for(const n of['contextmenu','gesturestart','dblclick'])document.addEventListener(n,e=>e.preventDefault());
+$('vorige').onclick=()=>blader(-1);$('volgende').onclick=()=>blader(1);
+{let x0=null;$('platen').addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});$('platen').addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-x0;if(abs(d)>60){e.preventDefault();blader(d<0?1:-1)}})}
+addEventListener('resize',indeling);toon();indeling();
+}
+</script></body></html>

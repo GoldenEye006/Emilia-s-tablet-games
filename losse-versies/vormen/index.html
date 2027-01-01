@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Kleuren en vormen</title>
+<meta name="claude:search" content="Een sleepspel voor peuters op een tablet: leg gekleurde blokken met gezichtjes in het juiste gat van een houten vormenbord. Het begint met twee vormen en wordt langzaam moeilijker. Een stem noemt de kleur en vorm. Geen punten of tijd. Toddler shape sorter, vormenpuzzel, vormenstoof.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#0e6570;color-scheme:light}
+body{font:500 18px/1.4 "Baloo 2",ui-rounded,"Trebuchet MS",sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#spel{position:fixed;inset:0;overflow:hidden;touch-action:none;background:radial-gradient(circle at 50% 30%,#1b8790,#0c5661)}
+#kleed{position:absolute;left:-10%;right:-10%;bottom:-16%;height:54%;border-radius:50%;background:#14737d}
+#bord{position:absolute;border-radius:34px;background:#e9b878;box-shadow:0 14px 0 #b57f43,0 26px 0 rgba(0,35,45,.28);overflow:hidden;transition:top .5s,height .5s}
+#bord svg{position:absolute;inset:0;width:100%;height:100%}
+.gat,.blok{position:absolute;left:0;top:0;transition:transform .45s cubic-bezier(.3,1.35,.5,1)}
+.gat svg,.blok svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+.blok{cursor:grab;touch-action:none;z-index:3}
+.blok.in{z-index:2;pointer-events:none}.blok.vast{z-index:9;transition:none;cursor:grabbing}
+.blok svg{transition:transform .2s}.blok.vast svg{transform:scale(1.13)}
+.schaduw{opacity:.25;transition:opacity .2s}.in .schaduw{opacity:0}
+.wiebel svg{animation:w .6s}.hint svg{animation:h .8s 3}.blij svg{animation:b .7s}
+@keyframes w{25%{transform:rotate(-9deg)}60%{transform:rotate(8deg)}}
+@keyframes h{50%{transform:scale(1.14)}}
+@keyframes b{35%{transform:translateY(-16%) rotate(6deg)}70%{transform:scale(1.06,.94)}}
+.snip{position:absolute;left:0;top:0;width:18px;height:18px;border-radius:5px;z-index:20;pointer-events:none}
+#start{position:fixed;inset:0;z-index:30;pointer-events:none}#start>*{pointer-events:auto}#start[hidden]{display:none}
+header{position:absolute;top:max(2.4vh,10px);left:0;right:0;text-align:center;padding:0 16px}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:700}p{margin:4px 0 0}
+button{font:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #fff;outline-offset:4px}
+#speel{position:absolute;left:50%;top:75%;width:128px;height:128px;margin:-64px;border-radius:50%;background:#ffcf3d;box-shadow:0 9px 0 #cf9310}
+#speel:active{transform:translateY(6px);box-shadow:0 3px 0 #cf9310}
+#speel svg{width:62px;display:block;margin:auto;transform:translateX(6px)}
+#geluid{position:absolute;left:50%;bottom:max(2.4vh,12px);transform:translateX(-50%);min-height:46px;padding:6px 24px;border-radius:30px;background:#fff;color:#0c4a54;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.wiebel svg,.hint svg,.blij svg{animation:none}.hint svg{transform:scale(1.1)}}
+</style></head><body>
+<main id="spel"><div id="kleed"></div><div id="bord"><svg viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#d9a260" stroke-width="5"><path d="M0 50Q200 20 400 55T800 40M0 120Q260 150 420 115T800 130M0 205Q180 180 430 210T800 190M0 285Q240 310 460 275T800 300M0 360Q220 335 420 365T800 350"/></g><path d="M0 4H800" stroke="#f7d49d" stroke-width="9"/></svg></div></main>
+<div id="start"><header><h1>Kleuren en vormen</h1><p>Sleep elk blok naar het goede gat.</p></header>
+<button id="speel" aria-label="Spelen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5v15L19 12z" fill="#0c4a54" stroke="#0c4a54" stroke-width="3" stroke-linejoin="round"/></svg></button>
+<button id="geluid" aria-pressed="true">Geluid staat aan</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),spel=$('spel'),bord=$('bord'),{min,max,hypot,random,sin,cos,PI}=Math;
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const ster=Array.from({length:10},(_,i)=>{const r=i%2?.56:1.08,a=-PI/2+i*PI/5;return(r*cos(a)).toFixed(3)+' '+(r*sin(a)+.05).toFixed(3)}).join('L');
+// vorm: naam, pad, hoogte van het gezichtje, het-woord
+const VORM=[['cirkel','M-.95 0A.95 .95 0 1 1 .95 0A.95 .95 0 1 1-.95 0Z',0],['vierkant','M-.8-.8H.8V.8H-.8Z',0,1],['driehoek','M0-.9L.98.78H-.98Z',.27],['ster','M'+ster+'Z',.05],['hart','M0 .92C-1.5-.1-.98-.95-.5-.9C-.2-.88 0-.62 0-.5C0-.62.2-.88.5-.9C.98-.95 1.5-.1 0 .92Z',-.12,1],['ruit','M0-1.02L.8 0L0 1.02L-.8 0Z',0],['kruis','M-.34-.95H.34V-.34H.95V.34H.34V.95H-.34V.34H-.95V-.34H-.34Z',0,1]];
+// kleur: bij de-woord, bij het-woord, vlak, zijkant
+const KLEUR=[['rode','rood','#f0473e','#b32822'],['gele','geel','#ffd02e','#d09a08'],['groene','groen','#5cc451','#358a31'],['blauwe','blauw','#3f97f0','#1f63b0'],['oranje','oranje','#ff8f2b','#c95f0a'],['roze','roze','#ff86b8','#cf4f86'],['paarse','paars','#a06be0','#6b3ba8']];
+
+let ac,out,sound=true,stem=null;
+function audio(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!ac){ac=new A();out=ac.createGain();out.gain.value=.5;out.connect(ac.destination)}if(ac.state!=='running')ac.resume().catch(()=>{})}
+function tone(f,wait=0,len=.5,v=.2,type='triangle'){if(!sound||!ac||ac.state!=='running')return;const s=ac.currentTime+wait,o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;a.gain.setValueAtTime(.0001,s);a.gain.exponentialRampToValueAtTime(v,s+.012);a.gain.exponentialRampToValueAtTime(.0001,s+len);o.connect(a);a.connect(out);o.start(s);o.stop(s+len+.05)}
+function zeg(txt){const S=window.speechSynthesis;if(!sound||!S)return;try{const v=S.getVoices().filter(v=>/^nl/i.test(v.lang));if(S.getVoices().length&&!v.length)return;
+ S.cancel();stem=new SpeechSynthesisUtterance(txt);stem.lang='nl-NL';if(v.length)stem.voice=v.find(x=>/NL$/i.test(x.lang))||v[0];stem.rate=.85;stem.pitch=1.1;S.speak(stem)}catch(e){}}
+try{speechSynthesis.getVoices()}catch(e){}
+const naam=b=>b.k[b.v[3]?1:0]+' '+b.v[0];
+
+let blokken=[],ronde=0,speelt=false,bezig=false,stil=0,S=100;
+const gatSvg=(v,c)=>`<svg viewBox="-1.4 -1.4 2.8 2.8"><g stroke-linejoin="round"><path d="${v[1]}" fill="#f7d49d" stroke="#f7d49d" stroke-width=".36" transform="translate(0 .05)"/><path d="${v[1]}" fill="#7a4d24" stroke="#7a4d24" stroke-width=".34"/><path d="${v[1]}" fill="${c}" stroke="${c}" stroke-width=".3" transform="translate(0 .07) scale(.95)"/></g></svg>`;
+const blokSvg=(v,k)=>{const y=v[2];return`<svg viewBox="-1.4 -1.4 2.8 2.8"><g stroke-linejoin="round"><path class="schaduw" d="${v[1]}" fill="#00232d" stroke="#00232d" stroke-width=".24" transform="translate(.06 .3)"/><path d="${v[1]}" fill="${k[3]}" stroke="${k[3]}" stroke-width=".24" transform="translate(0 .13)"/><path d="${v[1]}" fill="${k[2]}" stroke="${k[2]}" stroke-width=".24"/><path d="${v[1]}" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width=".05" transform="scale(.94)"/></g>
+<g transform="translate(0 ${y})"><g fill="#fff"><circle cx="-.24" cy="-.1" r=".17"/><circle cx=".24" cy="-.1" r=".17"/></g><g fill="#2a2333"><circle cx="-.22" cy="-.08" r=".1"/><circle cx=".22" cy="-.08" r=".1"/></g><g fill="#fff"><circle cx="-.25" cy="-.12" r=".035"/><circle cx=".19" cy="-.12" r=".035"/></g><path d="M-.17 .15Q0 .36 .17 .15" fill="none" stroke="#2a2333" stroke-width=".07" stroke-linecap="round"/></g></svg>`};
+
+function maak(n,kleurloos){document.querySelectorAll('.gat,.blok').forEach(e=>e.remove());
+ const vs=shuf(n<4?VORM.slice(0,5):VORM).slice(0,n),ks=shuf(KLEUR);blokken=vs.map((v,i)=>({v,k:ks[i],in:false}));
+ shuf(blokken).forEach((b,i)=>b.tray=i);
+ blokken.forEach(b=>{b.g=document.createElement('div');b.g.className='gat';b.g.innerHTML=gatSvg(b.v,kleurloos?'#94622f':b.k[3]);b.e=document.createElement('div');b.e.className='blok';b.e.innerHTML=blokSvg(b.v,b.k);spel.append(b.g,b.e);sleep(b)})}
+function raster(n,w,h){let best=[0,1];for(let c=1;c<=n;c++){const s=min(w/c,h/Math.ceil(n/c));if(s>best[0]+1)best=[s,c]}return best}
+function plek(i,n,c,x,y,w,h){const r=Math.ceil(n/c),j=i/c|0,rij=j==r-1?n-c*(r-1):c;return[x+w*(i%c+.5)/rij,y+h*(j+.5)/r]}
+function zet(e,x,y){e.style.transform=`translate(${x-S/2}px,${y-S/2}px)`}
+function indeling(){const W=innerWidth,H=innerHeight,n=blokken.length,bx=max(W*.04,14),by=speelt?max(H*.035,12):Math.max(H*.16,108),bw=W-2*bx,bh=H*.57-by,ty=H*.61,th=H*.37;
+ Object.assign(bord.style,{left:bx+'px',top:by+'px',width:bw+'px',height:bh+'px'});
+ const A=raster(n,bw*.96,bh*.94),B=raster(n,bw,th);S=min(A[0],B[0],300)*1.02;
+ blokken.forEach((b,i)=>{[b.gx,b.gy]=plek(i,n,A[1],bx+bw*.02,by+bh*.03,bw*.96,bh*.94);[b.tx,b.ty]=plek(b.tray,n,B[1],bx,ty,bw,th);
+  for(const e of[b.g,b.e])e.style.width=e.style.height=S+'px';zet(b.g,b.gx,b.gy);if(!b.vast)b.in?zet(b.e,b.gx,b.gy):zet(b.e,b.tx,b.ty)})}
+function anim(e,c){e.classList.remove('wiebel','hint','blij');void e.offsetWidth;e.classList.add(c)}
+
+function sleep(b){const e=b.e;let id=null,dx=0,dy=0,x0=0,y0=0,x=0,y=0;
+ e.addEventListener('pointerdown',ev=>{ev.preventDefault();if(!speelt||b.in||bezig||id!==null)return;audio();stil=0;id=ev.pointerId;try{e.setPointerCapture(id)}catch(_){ }
+  const r=e.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2;x0=ev.clientX;y0=ev.clientY;dx=x-x0;dy=y-y0;b.vast=true;e.classList.add('vast');zet(e,x,y);tone(392,0,.25,.12)});
+ e.addEventListener('pointermove',ev=>{if(ev.pointerId!==id)return;stil=0;x=ev.clientX+dx;y=ev.clientY+dy;zet(e,x,y);if(hypot(x-b.gx,y-b.gy)<S*.2)los(ev)});
+ const los=ev=>{if(ev.pointerId!==id)return;id=null;b.vast=false;e.classList.remove('vast');void e.offsetWidth;
+  if(hypot(x-b.gx,y-b.gy)<S*.55)return past(b);
+  zet(e,b.tx,b.ty);if(hypot(ev.clientX-x0,ev.clientY-y0)<14){anim(e,'wiebel');anim(b.g,'hint');zeg(naam(b))}
+  else if(y<innerHeight*.58){tone(247,0,.35,.13,'sine');tone(220,.14,.4,.12,'sine');anim(b.g,'hint')}};
+ for(const n of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(n,los)}
+function past(b){b.in=true;b.e.classList.add('in');zet(b.e,b.gx,b.gy);anim(b.e,'blij');[523,659,784].forEach((f,i)=>tone(f,i*.09,.5));confetti(b.gx,b.gy,10,[b.k[2],'#fff']);
+ const klaar=blokken.every(q=>q.in);zeg(naam(b)+(klaar?'! Goed gedaan!':'!'));if(klaar){bezig=true;setTimeout(feest,1000)}}
+function feest(){[523,587,659,784,1047].forEach((f,i)=>tone(f,i*.14,.7));blokken.forEach((b,i)=>setTimeout(()=>anim(b.e,'blij'),i*130));
+ for(let i=0;i<5;i++)confetti(innerWidth*(.1+.2*i),innerHeight*.3,9,KLEUR.map(k=>k[2]));setTimeout(()=>{ronde++;nieuw()},2600)}
+function nieuw(){const n=[2,3,3,4,4,5,6][min(ronde,6)];maak(ronde>6&&ronde%2?5:n,ronde>3&&ronde%2==0);blokken.forEach(b=>{b.e.style.transition='none'});indeling();
+ blokken.forEach(b=>{zet(b.e,b.tx,innerHeight+S);void b.e.offsetWidth;b.e.style.transition='';setTimeout(()=>{if(!b.vast&&!b.in)zet(b.e,b.tx,b.ty)},80+b.tray*110)});bezig=false;stil=0}
+const rustig=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function confetti(x,y,n,cs){if(rustig)return;for(let i=0;i<n;i++){const d=document.createElement('i');d.className='snip';d.style.background=cs[i%cs.length];if(i%2)d.style.borderRadius='50%';spel.append(d);const a=random()*PI*2,r=S*(.5+random()*.8),X=x+cos(a)*r,Y=y+sin(a)*r;
+ if(!d.animate){d.remove();continue}d.animate([{transform:`translate(${x}px,${y}px) scale(.4)`,opacity:1},{transform:`translate(${X}px,${Y}px) rotate(200deg)`,opacity:1,offset:.45},{transform:`translate(${X}px,${Y+S*.9}px) rotate(420deg)`,opacity:0}],{duration:1300+random()*600,easing:'ease-out'}).onfinish=()=>d.remove()}}
+setInterval(()=>{if(!speelt||bezig||document.hidden||blokken.some(b=>b.vast))return;if(++stil>=8){stil=0;const b=blokken.find(b=>!b.in);if(b){anim(b.e,'hint');anim(b.g,'hint')}}},1000);
+
+for(const n of['touchstart','touchmove'])spel.addEventListener(n,e=>e.preventDefault(),{passive:false});
+for(const n of['contextmenu','gesturestart','dblclick'])document.addEventListener(n,e=>e.preventDefault());
+document.addEventListener('visibilitychange',()=>{if(ac)(document.hidden?ac.suspend():ac.resume()).catch(()=>{})});
+addEventListener('pointerup',()=>{if(speelt)audio()});addEventListener('resize',indeling);
+$('geluid').onclick=e=>{sound=!sound;e.currentTarget.textContent=sound?'Geluid staat aan':'Geluid staat uit';e.currentTarget.setAttribute('aria-pressed',sound)};
+$('speel').onclick=()=>{speelt=true;audio();$('start').hidden=true;const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;try{const r=f&&f.call(d);if(r&&r.catch)r.catch(()=>{})}catch(e){}zeg('Leg de blokken in het goede gat');nieuw()};
+maak(5,false);blokken.forEach(b=>{b.in=true;b.e.classList.add('in')});indeling();
+}
+</script></body></html>
